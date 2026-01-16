@@ -104,7 +104,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
   outline: none;
 }
 
@@ -112,10 +111,6 @@ body {
   background: var(--bg-secondary);
   color: var(--text-primary);
   opacity: 1;
-}
-
-.settings-btn:active {
-  transform: scale(0.95);
 }
 
 .key {
@@ -175,7 +170,6 @@ body {
   padding: 12px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: background-color 0.15s ease;
   margin-bottom: 4px;
 }
 
@@ -250,16 +244,6 @@ body {
   width: 16px;
   height: 16px;
   color: var(--audio-color);
-  animation: pulse 2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
 }
 
 /* Footer */
@@ -302,14 +286,4 @@ body {
   font-size: 11px;
   color: var(--text-secondary);
   opacity: 0.7;
-}
-
-/* Smooth theme transitions */
-body,
-.search-container,
-.search-input-wrapper,
-.results-container,
-.tab-item,
-.footer {
-  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }

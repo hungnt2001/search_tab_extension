@@ -7,7 +7,9 @@
       "Skill(code-review)",
       "Skill(code-review:*)",
       "Bash(wc:*)",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ]
   }
 }

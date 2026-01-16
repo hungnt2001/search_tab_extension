@@ -11,7 +11,8 @@
 ## 🎯 Core Features
 
 1. **Tab Search Interface**
-   - Spotlight-style centered modal popup
+   - Singleton popup window (one instance shared across all usage)
+   - Spotlight/Raycast-style centered popup
    - Fuzzy search by tab title and URL
    - Real-time search with highlighting
 
@@ -28,19 +29,23 @@
    - Dark mode (default)
    - Light mode
    - Auto (follows system preference)
-   - Real-time sync across all popups
+   - Real-time sync across all overlays
 
 5. **Settings Page**
    - Theme selector
    - Keyboard shortcuts customization
    - Settings persist via `chrome.storage.sync`
 
+6. **Multi-Monitor Support**
+   - Popup appears on correct screen using `getLastFocused()` API
+   - Position calculated relative to focused browser window
+
 ## 📁 File Structure
 
 ```
 search_tab_extension/
 ├── manifest.json           # Extension config (Manifest V3)
-├── background.js          # Service worker (keyboard shortcuts, popup)
+├── background.js          # Service worker (command handling, popup positioning)
 ├── popup.html             # Main search UI
 ├── popup.css              # Popup styles (dark/light themes)
 ├── popup.js               # Search logic, MRU sorting, keyboard nav
@@ -57,10 +62,15 @@ search_tab_extension/
 ## 🔧 Key Technical Details
 
 ### Manifest V3
-- Permissions: `tabs`, `storage`
+- Permissions: `tabs`, `storage` (minimal)
 - Service worker: `background.js`
 - Options page: `settings.html`
 - Commands: Two keyboard shortcuts
+
+### Multi-Monitor Positioning
+- Uses `chrome.windows.getLastFocused()` instead of `getCurrent()`
+- Calculates popup position relative to focused window bounds
+- Ensures popup appears on same monitor as active browser window
 
 ### Theme Implementation
 - CSS variables for colors
@@ -97,14 +107,19 @@ search_tab_extension/
 
 ## 📝 Recent Changes
 
-### Latest Commit (c5b1c60)
+### v1.1.1 - Multi-Monitor Fix
+- Fixed multi-monitor bug using `getLastFocused()` API
+- Popup now appears on correct screen (same as focused browser window)
+- Simplified architecture (no content scripts needed)
+
+### v1.0.0 - Settings & Themes (c5b1c60)
 - Added settings page with theme switcher
 - Implemented light/dark/auto themes
 - Added real-time theme sync
 - Fixed popup showing in search results
 - Added settings button to popup
 
-### Previous Commit (352ddc1)
+### Initial Release (352ddc1)
 - Initial implementation
 - MRU sorting and fuzzy search
 - Keyboard navigation
@@ -130,14 +145,12 @@ search_tab_extension/
 ## 🐛 Known Issues
 
 1. **Missing Icons**: Extension works but needs icon files (icon16.png, icon48.png, icon128.png)
-2. **Edge Cases**:
-   - Empty search results with keyboard nav (minor)
-   - Rapid palette opening could create duplicates (low probability)
 
 ## 🔒 Security
 
 - XSS prevention via `escapeHtml()` function
-- Minimal permissions (only `tabs` and `storage`)
+- Minimal permissions: `tabs`, `storage` only
+- No host permissions required
 - No external network requests
 - 100% local processing
 - Manifest V3 compliant
@@ -170,4 +183,4 @@ The AI will automatically read this file and understand the full context.
 
 **Last Updated**: 2026-01-16
 **Project Status**: ✅ Production Ready
-**Version**: 1.0.0
+**Version**: 1.1.1

@@ -262,7 +262,7 @@ function updateTabCount() {
 function scrollToSelected() {
   const selectedElement = resultsContainer.querySelector('.tab-item.selected');
   if (selectedElement) {
-    selectedElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    selectedElement.scrollIntoView({ block: 'nearest' });
   }
 }
 

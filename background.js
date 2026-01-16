@@ -14,9 +14,6 @@ chrome.action.onClicked.addListener(() => {
 
 // Function to open the search palette
 async function openSearchPalette() {
-  // Get the current window
-  const currentWindow = await chrome.windows.getCurrent();
-
   // Check if a search palette window already exists
   const existingWindows = await chrome.windows.getAll({ populate: true });
   const paletteWindow = existingWindows.find(
@@ -29,11 +26,23 @@ async function openSearchPalette() {
     return;
   }
 
-  // Calculate centered position
+  // Get the LAST FOCUSED window (not current) - this is the key for multi-monitor
+  // getLastFocused returns the window that was most recently focused by user
+  const focusedWindow = await chrome.windows.getLastFocused();
+
+  // Calculate centered position relative to focused window
   const width = 700;
   const height = 500;
-  const left = Math.round((currentWindow.width - width) / 2) + (currentWindow.left || 0);
-  const top = Math.round((currentWindow.height - height) / 3) + (currentWindow.top || 0);
+
+  // Use focused window's bounds for positioning
+  // This ensures popup appears on the same monitor as the focused window
+  const winLeft = focusedWindow.left ?? 0;
+  const winTop = focusedWindow.top ?? 0;
+  const winWidth = focusedWindow.width ?? 1920;
+  const winHeight = focusedWindow.height ?? 1080;
+
+  const left = Math.round(winLeft + (winWidth - width) / 2);
+  const top = Math.round(winTop + (winHeight - height) / 3);
 
   // Create new popup window
   chrome.windows.create({

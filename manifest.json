@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Search Tabs Pro",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "description": "A powerful tab search interface with MRU sorting, fuzzy search, and keyboard navigation - inspired by macOS Spotlight",
   "permissions": [
     "tabs",
