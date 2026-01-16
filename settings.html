@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search Tabs - Settings</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <div class="settings-container">
+    <header class="settings-header">
+      <h1>⚙️ Settings</h1>
+      <p class="subtitle">Customize your Search Tabs experience</p>
+    </header>
+
+    <div class="settings-content">
+      <!-- Theme Section -->
+      <section class="settings-section">
+        <h2>🎨 Appearance</h2>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <label for="theme-select">Theme</label>
+            <p class="setting-description">Choose your preferred color theme</p>
+          </div>
+          <select id="theme-select" class="theme-select">
+            <option value="dark">🌙 Dark</option>
+            <option value="light">☀️ Light</option>
+            <option value="auto">🌓 Auto (System)</option>
+          </select>
+        </div>
+
+        <!-- Theme Preview -->
+        <div class="theme-preview">
+          <div class="preview-window">
+            <div class="preview-header">
+              <div class="preview-search-icon">🔍</div>
+              <div class="preview-input">Search tabs...</div>
+            </div>
+            <div class="preview-item">
+              <div class="preview-favicon">🌐</div>
+              <div class="preview-text">
+                <div class="preview-title">Example Tab Title</div>
+                <div class="preview-url">example.com</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Keyboard Shortcuts Section -->
+      <section class="settings-section">
+        <h2>⌨️ Keyboard Shortcuts</h2>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <label>Open Search Palette</label>
+            <p class="setting-description">Default: Cmd+Shift+K or Cmd+Shift+A</p>
+          </div>
+          <button class="shortcut-button" id="customize-shortcuts">
+            Customize in Browser
+          </button>
+        </div>
+      </section>
+
+      <!-- About Section -->
+      <section class="settings-section">
+        <h2>ℹ️ About</h2>
+
+        <div class="about-info">
+          <p><strong>Search Tabs Pro</strong></p>
+          <p>Version 1.0.0</p>
+          <p>A powerful tab search extension with MRU sorting and fuzzy search</p>
+        </div>
+      </section>
+    </div>
+
+    <footer class="settings-footer">
+      <button class="btn-secondary" id="reset-settings">Reset to Defaults</button>
+      <button class="btn-primary" id="close-settings">Done</button>
+    </footer>
+  </div>
+
+  <script src="settings.js"></script>
+</body>
+</html>

@@ -4,8 +4,10 @@
   "version": "1.0.0",
   "description": "A powerful tab search interface with MRU sorting, fuzzy search, and keyboard navigation - inspired by macOS Spotlight",
   "permissions": [
-    "tabs"
+    "tabs",
+    "storage"
   ],
+  "options_page": "settings.html",
   "background": {
     "service_worker": "background.js"
   },

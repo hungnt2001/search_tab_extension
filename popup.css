@@ -6,6 +6,7 @@
 }
 
 :root {
+  /* Dark theme (default) */
   --bg-primary: rgba(30, 30, 30, 0.95);
   --bg-secondary: rgba(50, 50, 50, 0.8);
   --bg-hover: rgba(70, 70, 70, 0.8);
@@ -17,6 +18,20 @@
   --shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   --radius: 12px;
   --audio-color: #ff453a;
+}
+
+body.light-theme {
+  /* Light theme */
+  --bg-primary: rgba(255, 255, 255, 0.95);
+  --bg-secondary: rgba(245, 245, 245, 0.9);
+  --bg-hover: rgba(235, 235, 235, 0.9);
+  --bg-selected: rgba(225, 225, 225, 0.95);
+  --text-primary: #1e1e1e;
+  --text-secondary: #666666;
+  --border-color: rgba(0, 0, 0, 0.1);
+  --accent-color: #007aff;
+  --shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  --audio-color: #ff3b30;
 }
 
 body {
@@ -74,8 +89,33 @@ body {
 
 .shortcut-hint {
   display: flex;
-  gap: 4px;
+  gap: 8px;
+  align-items: center;
   opacity: 0.5;
+}
+
+.settings-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  outline: none;
+}
+
+.settings-btn:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  opacity: 1;
+}
+
+.settings-btn:active {
+  transform: scale(0.95);
 }
 
 .key {
@@ -262,4 +302,14 @@ body {
   font-size: 11px;
   color: var(--text-secondary);
   opacity: 0.7;
+}
+
+/* Smooth theme transitions */
+body,
+.search-container,
+.search-input-wrapper,
+.results-container,
+.tab-item,
+.footer {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }

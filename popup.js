@@ -11,19 +11,78 @@ const tabCountElement = document.getElementById('tabCount');
 
 // Initialize on load
 document.addEventListener('DOMContentLoaded', async () => {
+  await loadTheme();
   await loadTabs();
   searchInput.focus();
   setupEventListeners();
+  setupThemeListener();
 });
+
+// Load and apply theme from settings
+async function loadTheme() {
+  try {
+    const result = await chrome.storage.sync.get('settings');
+    const settings = result.settings || { theme: 'dark' };
+    applyTheme(settings.theme);
+  } catch (error) {
+    console.error('Error loading theme:', error);
+  }
+}
+
+// Apply theme to popup
+function applyTheme(theme) {
+  document.body.classList.remove('light-theme', 'dark-theme');
+
+  if (theme === 'auto') {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (prefersDark) {
+      document.body.classList.add('dark-theme');
+    } else {
+      document.body.classList.add('light-theme');
+    }
+  } else if (theme === 'light') {
+    document.body.classList.add('light-theme');
+  } else {
+    document.body.classList.add('dark-theme');
+  }
+}
+
+// Listen for theme changes from settings page
+function setupThemeListener() {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'sync' && changes.settings) {
+      const newSettings = changes.settings.newValue;
+      if (newSettings && newSettings.theme) {
+        applyTheme(newSettings.theme);
+      }
+    }
+  });
+
+  // Also listen to system theme changes (for auto mode)
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', async () => {
+    const result = await chrome.storage.sync.get('settings');
+    const settings = result.settings || { theme: 'dark' };
+    if (settings.theme === 'auto') {
+      applyTheme('auto');
+    }
+  });
+}
 
 // Load all tabs and sort by MRU (Most Recently Used)
 async function loadTabs() {
   try {
     const tabs = await chrome.tabs.query({});
 
+    // Filter out the popup window itself (this extension's popup)
+    const currentWindow = await chrome.windows.getCurrent();
+    const filteredOutPopup = tabs.filter(tab => {
+      // Exclude popup.html (the extension's own UI)
+      return !tab.url.includes('popup.html');
+    });
+
     // Sort by lastAccessed (MRU) - most recent first
     // Prioritize tabs with audio playing
-    allTabs = tabs.sort((a, b) => {
+    allTabs = filteredOutPopup.sort((a, b) => {
       // Audio playing tabs come first
       if (a.audible && !b.audible) return -1;
       if (!a.audible && b.audible) return 1;
@@ -224,6 +283,14 @@ function setupEventListeners() {
       switchToTab(filteredTabs[index]);
     }
   });
+
+  // Settings button
+  const settingsBtn = document.getElementById('settingsBtn');
+  if (settingsBtn) {
+    settingsBtn.addEventListener('click', () => {
+      chrome.runtime.openOptionsPage();
+    });
+  }
 }
 
 // Handle search input
