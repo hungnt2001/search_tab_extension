@@ -1,0 +1,281 @@
+// Popup script for Search Tabs Pro extension
+
+let allTabs = [];
+let filteredTabs = [];
+let selectedIndex = 0;
+
+// DOM elements
+const searchInput = document.getElementById('searchInput');
+const resultsContainer = document.getElementById('resultsContainer');
+const tabCountElement = document.getElementById('tabCount');
+
+// Initialize on load
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadTabs();
+  searchInput.focus();
+  setupEventListeners();
+});
+
+// Load all tabs and sort by MRU (Most Recently Used)
+async function loadTabs() {
+  try {
+    const tabs = await chrome.tabs.query({});
+
+    // Sort by lastAccessed (MRU) - most recent first
+    // Prioritize tabs with audio playing
+    allTabs = tabs.sort((a, b) => {
+      // Audio playing tabs come first
+      if (a.audible && !b.audible) return -1;
+      if (!a.audible && b.audible) return 1;
+
+      // Then sort by lastAccessed time
+      return (b.lastAccessed || 0) - (a.lastAccessed || 0);
+    });
+
+    filteredTabs = [...allTabs];
+    renderTabs();
+    updateTabCount();
+  } catch (error) {
+    console.error('Error loading tabs:', error);
+    resultsContainer.innerHTML = '<div class="no-results">Error loading tabs</div>';
+  }
+}
+
+// Fuzzy search implementation
+function fuzzySearch(searchTerm, tabs) {
+  if (!searchTerm.trim()) {
+    return tabs;
+  }
+
+  const searchLower = searchTerm.toLowerCase();
+  const searchChars = searchLower.split('');
+
+  const results = tabs.map(tab => {
+    const title = (tab.title || '').toLowerCase();
+    const url = (tab.url || '').toLowerCase();
+    const combinedText = `${title} ${url}`;
+
+    // Calculate fuzzy match score
+    let score = 0;
+    let matchedIndices = [];
+    let lastMatchIndex = -1;
+
+    for (const char of searchChars) {
+      const index = combinedText.indexOf(char, lastMatchIndex + 1);
+      if (index === -1) {
+        return null; // No match
+      }
+
+      // Higher score for consecutive matches
+      if (lastMatchIndex !== -1 && index === lastMatchIndex + 1) {
+        score += 10;
+      } else {
+        score += 1;
+      }
+
+      // Bonus for matches at word boundaries
+      if (index === 0 || combinedText[index - 1] === ' ') {
+        score += 5;
+      }
+
+      matchedIndices.push(index);
+      lastMatchIndex = index;
+    }
+
+    return { tab, score, matchedIndices };
+  })
+  .filter(result => result !== null)
+  .sort((a, b) => {
+    // Audio tabs get priority
+    if (a.tab.audible && !b.tab.audible) return -1;
+    if (!a.tab.audible && b.tab.audible) return 1;
+
+    // Then sort by score
+    if (b.score !== a.score) return b.score - a.score;
+
+    // Finally by lastAccessed
+    return (b.tab.lastAccessed || 0) - (a.tab.lastAccessed || 0);
+  })
+  .map(result => result.tab);
+
+  return results;
+}
+
+// Highlight matched characters in text
+function highlightMatches(text, searchTerm) {
+  if (!searchTerm.trim()) {
+    return escapeHtml(text);
+  }
+
+  const searchLower = searchTerm.toLowerCase();
+  const textLower = text.toLowerCase();
+  const searchChars = searchLower.split('');
+
+  let result = '';
+  let lastIndex = 0;
+  let searchCharIndex = 0;
+
+  for (let i = 0; i < text.length && searchCharIndex < searchChars.length; i++) {
+    if (textLower[i] === searchChars[searchCharIndex]) {
+      // Add text before match
+      result += escapeHtml(text.substring(lastIndex, i));
+      // Add highlighted match
+      result += `<span class="highlight">${escapeHtml(text[i])}</span>`;
+      lastIndex = i + 1;
+      searchCharIndex++;
+    }
+  }
+
+  // Add remaining text
+  result += escapeHtml(text.substring(lastIndex));
+
+  return result;
+}
+
+// Escape HTML to prevent XSS
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// Render tabs in the results container
+function renderTabs() {
+  if (filteredTabs.length === 0) {
+    resultsContainer.innerHTML = '<div class="no-results">No tabs found</div>';
+    return;
+  }
+
+  const searchTerm = searchInput.value;
+
+  resultsContainer.innerHTML = filteredTabs.map((tab, index) => {
+    const isSelected = index === selectedIndex;
+    const faviconUrl = tab.favIconUrl || '';
+    const title = tab.title || 'Untitled';
+    const url = tab.url || '';
+
+    // Get domain from URL
+    let domain = '';
+    try {
+      domain = new URL(url).hostname;
+    } catch (e) {
+      domain = url;
+    }
+
+    return `
+      <div class="tab-item ${isSelected ? 'selected' : ''}" data-index="${index}" data-tab-id="${tab.id}">
+        ${faviconUrl
+          ? `<img src="${faviconUrl}" class="tab-favicon" alt="" onerror="this.style.display='none'">`
+          : `<div class="tab-favicon default">🌐</div>`
+        }
+        <div class="tab-content">
+          <div class="tab-title">${highlightMatches(title, searchTerm)}</div>
+          <div class="tab-url">${highlightMatches(domain, searchTerm)}</div>
+        </div>
+        <div class="tab-indicators">
+          ${tab.audible ? `
+            <svg class="audio-indicator" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 2a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-1 0v-11A.5.5 0 0 1 8 2zM5 5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-1 0v-5A.5.5 0 0 1 5 5zm6 0a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-1 0v-5A.5.5 0 0 1 11 5zm-8 2a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 3 7zm10 0a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 13 7z"/>
+            </svg>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Scroll selected item into view
+  scrollToSelected();
+}
+
+// Update tab count in footer
+function updateTabCount() {
+  const total = allTabs.length;
+  const filtered = filteredTabs.length;
+
+  if (filtered === total) {
+    tabCountElement.textContent = `${total} tabs`;
+  } else {
+    tabCountElement.textContent = `${filtered} of ${total} tabs`;
+  }
+}
+
+// Scroll selected item into view
+function scrollToSelected() {
+  const selectedElement = resultsContainer.querySelector('.tab-item.selected');
+  if (selectedElement) {
+    selectedElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+// Setup event listeners
+function setupEventListeners() {
+  // Search input
+  searchInput.addEventListener('input', handleSearch);
+
+  // Keyboard navigation
+  document.addEventListener('keydown', handleKeyboard);
+
+  // Click on tab items
+  resultsContainer.addEventListener('click', (e) => {
+    const tabItem = e.target.closest('.tab-item');
+    if (tabItem) {
+      const index = parseInt(tabItem.dataset.index);
+      selectedIndex = index;
+      switchToTab(filteredTabs[index]);
+    }
+  });
+}
+
+// Handle search input
+function handleSearch() {
+  const searchTerm = searchInput.value;
+  filteredTabs = fuzzySearch(searchTerm, allTabs);
+  selectedIndex = 0; // Reset selection to top
+  renderTabs();
+  updateTabCount();
+}
+
+// Handle keyboard events
+function handleKeyboard(e) {
+  switch (e.key) {
+    case 'ArrowDown':
+      e.preventDefault();
+      selectedIndex = Math.min(selectedIndex + 1, filteredTabs.length - 1);
+      renderTabs();
+      break;
+
+    case 'ArrowUp':
+      e.preventDefault();
+      selectedIndex = Math.max(selectedIndex - 1, 0);
+      renderTabs();
+      break;
+
+    case 'Enter':
+      e.preventDefault();
+      if (filteredTabs[selectedIndex]) {
+        switchToTab(filteredTabs[selectedIndex]);
+      }
+      break;
+
+    case 'Escape':
+      e.preventDefault();
+      window.close();
+      break;
+  }
+}
+
+// Switch to selected tab
+async function switchToTab(tab) {
+  try {
+    // Activate the tab
+    await chrome.tabs.update(tab.id, { active: true });
+
+    // Focus the window containing the tab
+    await chrome.windows.update(tab.windowId, { focused: true });
+
+    // Close the palette
+    window.close();
+  } catch (error) {
+    console.error('Error switching to tab:', error);
+  }
+}

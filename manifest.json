@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Search Tabs Pro",
+  "version": "1.0.0",
+  "description": "A powerful tab search interface with MRU sorting, fuzzy search, and keyboard navigation - inspired by macOS Spotlight",
+  "permissions": [
+    "tabs"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Search Tabs"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+K",
+        "mac": "Command+Shift+K"
+      },
+      "description": "Open tab search palette"
+    },
+    "search-tabs": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+A",
+        "mac": "Command+Shift+A"
+      },
+      "description": "Alternative shortcut for tab search"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
