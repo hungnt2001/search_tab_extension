@@ -14,14 +14,16 @@ Example:
 - Search: "ggl cal" → Matches: "**G**oo**gl**e **Cal**endar"
 
 ### ⏱️ MRU (Most Recently Used) Sorting
-- Tabs automatically sorted by `lastAccessed` property
-- Most recently viewed tabs appear at the top
+- Smart sorting to prioritize most relevant tabs
 - Maintains browsing context and workflow
+- Auto-refreshes when popup is reopened
 
 Priority Order:
-1. Audio-playing tabs (highest priority)
-2. Most recently accessed tabs
-3. Older tabs
+1. **First position**: Most recent audio tab (not current) OR most recent non-current tab
+2. **Remaining positions**: Audio tabs prioritized, then sorted by lastAccessed
+3. Current active tab may appear in remaining positions
+
+Note: Only ONE audio tab appears in first position (the most recently accessed audio tab)
 
 ### 🔊 Audio Indicator
 - Visual waveform icon for tabs playing audio
@@ -40,6 +42,7 @@ Priority Order:
 #### Action Keys:
 - **Enter**: Switch to selected tab and close palette
 - **Esc**: Close palette without switching tabs
+- **Click Outside**: Close palette when clicking outside popup window
 - **Tab**: (Reserved for potential future features)
 
 #### Typing:

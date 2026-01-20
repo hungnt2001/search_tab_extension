@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   searchInput.focus();
   setupEventListeners();
   setupThemeListener();
+  setupWindowBlurListener();
 });
 
 // Load and apply theme from settings
@@ -68,6 +69,14 @@ function setupThemeListener() {
   });
 }
 
+// Setup window blur listener to close popup when clicking outside
+function setupWindowBlurListener() {
+  window.addEventListener('blur', () => {
+    // Close the window when user clicks outside
+    window.close();
+  });
+}
+
 // Load all tabs and sort by MRU (Most Recently Used)
 async function loadTabs() {
   try {
@@ -80,16 +89,38 @@ async function loadTabs() {
       return !tab.url.includes('popup.html');
     });
 
-    // Sort by lastAccessed (MRU) - most recent first
-    // Prioritize tabs with audio playing
-    allTabs = filteredOutPopup.sort((a, b) => {
-      // Audio playing tabs come first
-      if (a.audible && !b.audible) return -1;
-      if (!a.audible && b.audible) return 1;
+    // Get current active tab to exclude it from first position
+    const currentTab = filteredOutPopup.find(tab => tab.active);
+    
+    // Find the most recent audio tab (not including current tab)
+    const audioTabs = filteredOutPopup
+      .filter(tab => tab.audible && tab.id !== currentTab?.id)
+      .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+    const mostRecentAudioTab = audioTabs.length > 0 ? audioTabs[0] : null;
 
-      // Then sort by lastAccessed time
-      return (b.lastAccessed || 0) - (a.lastAccessed || 0);
-    });
+    // Find the most recent non-current tab
+    const nonCurrentTabs = filteredOutPopup
+      .filter(tab => !tab.active)
+      .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+    const mostRecentNonCurrentTab = nonCurrentTabs.length > 0 ? nonCurrentTabs[0] : null;
+
+    // Determine first tab: audio tab has priority over most recent non-current tab
+    const firstTab = mostRecentAudioTab || mostRecentNonCurrentTab;
+
+    // Sort remaining tabs by MRU, excluding the first tab
+    const remainingTabs = filteredOutPopup
+      .filter(tab => tab.id !== firstTab?.id)
+      .sort((a, b) => {
+        // Audio playing tabs come first (among remaining tabs)
+        if (a.audible && !b.audible) return -1;
+        if (!a.audible && b.audible) return 1;
+
+        // Then sort by lastAccessed time
+        return (b.lastAccessed || 0) - (a.lastAccessed || 0);
+      });
+
+    // Combine: first tab + remaining tabs
+    allTabs = firstTab ? [firstTab, ...remainingTabs] : remainingTabs;
 
     filteredTabs = [...allTabs];
     renderTabs();

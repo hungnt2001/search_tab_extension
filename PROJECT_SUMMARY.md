@@ -26,9 +26,10 @@ All requested files have been created and are ready to use:
 - Fully customizable through browser settings
 
 ### 2. MRU (Most Recently Used) Sorting ⏱️
-- Tabs sorted by `lastAccessed` property
-- Most recent tabs at the top
-- Audio-playing tabs prioritized above all
+- Smart sorting: First position shows most recent audio tab OR most recent non-current tab
+- Only ONE audio tab in first position (most recently accessed)
+- Remaining tabs sorted by audio presence and lastAccessed time
+- Auto-refreshes tab list when popup is reopened
 
 ### 3. Audio Indicator 🔊
 - Visual waveform icon for tabs with audio
@@ -39,6 +40,7 @@ All requested files have been created and are ready to use:
 - **Arrow Up/Down**: Navigate through tabs
 - **Enter**: Switch to selected tab
 - **Esc**: Close palette
+- **Click Outside**: Close palette (same as Esc)
 - Smooth scrolling keeps selection visible
 
 ### 5. Fuzzy Search 🔍

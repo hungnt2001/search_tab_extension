@@ -80,8 +80,10 @@ search_tab_extension/
 
 ### Tab Filtering
 - Filters out extension's own popup (`popup.html`)
-- Audio tabs prioritized via `tab.audible`
-- Sorts by `tab.lastAccessed` timestamp
+- Smart first position: Most recent audio tab OR most recent non-current tab
+- Only one audio tab prioritized at first position
+- Remaining tabs sorted by audio presence and `tab.lastAccessed` timestamp
+- Auto-refreshes when popup reopens (window.blur closes popup)
 
 ### Fuzzy Search
 - Sequential character matching
@@ -106,6 +108,12 @@ search_tab_extension/
 ```
 
 ## 📝 Recent Changes
+
+### v1.1.2 - Sorting & UX Improvements
+- Added click-outside-to-close behavior
+- Auto-refresh tab list when popup is reopened
+- Improved sorting: First position shows most recent audio OR most recent non-current tab
+- Only one audio tab in first position (most recently accessed)
 
 ### v1.1.1 - Multi-Monitor Fix
 - Fixed multi-monitor bug using `getLastFocused()` API
@@ -181,6 +189,6 @@ The AI will automatically read this file and understand the full context.
 
 ---
 
-**Last Updated**: 2026-01-16
+**Last Updated**: 2026-01-20
 **Project Status**: ✅ Production Ready
-**Version**: 1.1.1
+**Version**: 1.1.2
