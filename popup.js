@@ -83,7 +83,6 @@ async function loadTabs() {
     const tabs = await chrome.tabs.query({});
 
     // Filter out the popup window itself (this extension's popup)
-    const currentWindow = await chrome.windows.getCurrent();
     const filteredOutPopup = tabs.filter(tab => {
       // Exclude popup.html (the extension's own UI)
       return !tab.url.includes('popup.html');
@@ -111,6 +110,10 @@ async function loadTabs() {
     const remainingTabs = filteredOutPopup
       .filter(tab => tab.id !== firstTab?.id)
       .sort((a, b) => {
+        // Current active tab always goes last (user is already on it)
+        if (a.active && !b.active) return 1;
+        if (!a.active && b.active) return -1;
+
         // Audio playing tabs come first (among remaining tabs)
         if (a.audible && !b.audible) return -1;
         if (!a.audible && b.audible) return 1;
@@ -123,6 +126,11 @@ async function loadTabs() {
     allTabs = firstTab ? [firstTab, ...remainingTabs] : remainingTabs;
 
     filteredTabs = [...allTabs];
+
+    // If first tab is audio tab, pre-select the second tab so user can quickly
+    // switch to the most recent non-audio tab without skipping over the audio tab
+    selectedIndex = (allTabs[0]?.audible && allTabs.length > 1) ? 1 : 0;
+
     renderTabs();
     updateTabCount();
   } catch (error) {
