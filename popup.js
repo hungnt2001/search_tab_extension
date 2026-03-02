@@ -13,11 +13,44 @@ const tabCountElement = document.getElementById('tabCount');
 document.addEventListener('DOMContentLoaded', async () => {
   await loadTheme();
   await loadTabs();
+  loadShortcutHint();
   searchInput.focus();
   setupEventListeners();
   setupThemeListener();
   setupWindowBlurListener();
 });
+
+// Render shortcut key badges based on actual user-configured shortcut
+async function loadShortcutHint() {
+  const container = document.getElementById('shortcutKeys');
+  if (!container) return;
+
+  try {
+    const commands = await chrome.commands.getAll();
+    const cmd = commands.find(c => c.name === '_execute_action');
+    const shortcut = cmd?.shortcut || '';
+
+    if (!shortcut) {
+      container.style.display = 'none';
+      return;
+    }
+
+    // Map key names to display symbols
+    const keySymbols = {
+      'Ctrl': '⌃',
+      'Command': '⌘',
+      'MacCtrl': '⌃',
+      'Shift': '⇧',
+      'Alt': '⌥',
+      'Option': '⌥',
+    };
+
+    const keys = shortcut.split('+').map(k => keySymbols[k] || k);
+    container.innerHTML = keys.map(k => `<span class="key">${k}</span>`).join('');
+  } catch (e) {
+    container.style.display = 'none';
+  }
+}
 
 // Load and apply theme from settings
 async function loadTheme() {
@@ -263,7 +296,7 @@ function renderTabs() {
     return `
       <div class="tab-item ${isSelected ? 'selected' : ''}" data-index="${index}" data-tab-id="${tab.id}">
         ${faviconUrl
-          ? `<img src="${faviconUrl}" class="tab-favicon" alt="" onerror="this.style.display='none'">`
+          ? `<img src="${faviconUrl}" class="tab-favicon" alt="">`
           : `<div class="tab-favicon default">🌐</div>`
         }
         <div class="tab-content">
@@ -312,6 +345,13 @@ function setupEventListeners() {
 
   // Keyboard navigation
   document.addEventListener('keydown', handleKeyboard);
+
+  // Hide broken favicon images (error doesn't bubble, must use capture)
+  resultsContainer.addEventListener('error', (e) => {
+    if (e.target.classList.contains('tab-favicon')) {
+      e.target.style.display = 'none';
+    }
+  }, true);
 
   // Click on tab items
   resultsContainer.addEventListener('click', (e) => {

@@ -21,13 +21,6 @@
         "mac": "Command+Shift+K"
       },
       "description": "Open tab search palette"
-    },
-    "search-tabs": {
-      "suggested_key": {
-        "default": "Ctrl+Shift+A",
-        "mac": "Command+Shift+A"
-      },
-      "description": "Alternative shortcut for tab search"
     }
   },
   "icons": {
