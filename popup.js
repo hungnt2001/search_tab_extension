@@ -121,18 +121,26 @@ async function loadTabs() {
       return !tab.url.includes('popup.html');
     });
 
-    // Get current active tab to exclude it from first position
-    const currentTab = filteredOutPopup.find(tab => tab.active);
-    
+    // Get the source window ID passed from background.js to correctly identify
+    // the current tab in multi-window scenarios
+    const params = new URLSearchParams(window.location.search);
+    const sourceWindowId = parseInt(params.get('windowId'));
+
+    // Find current tab: active tab in the source window (not just any active tab)
+    const currentTab = filteredOutPopup.find(
+      tab => tab.active && tab.windowId === sourceWindowId
+    );
+
     // Find the most recent audio tab (not including current tab)
     const audioTabs = filteredOutPopup
       .filter(tab => tab.audible && tab.id !== currentTab?.id)
       .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
     const mostRecentAudioTab = audioTabs.length > 0 ? audioTabs[0] : null;
 
-    // Find the most recent non-current tab
+    // Find the most recent non-current tab (by ID, not by active flag,
+    // since other windows also have active tabs)
     const nonCurrentTabs = filteredOutPopup
-      .filter(tab => !tab.active)
+      .filter(tab => tab.id !== currentTab?.id)
       .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
     const mostRecentNonCurrentTab = nonCurrentTabs.length > 0 ? nonCurrentTabs[0] : null;
 
@@ -143,9 +151,11 @@ async function loadTabs() {
     const remainingTabs = filteredOutPopup
       .filter(tab => tab.id !== firstTab?.id)
       .sort((a, b) => {
-        // Current active tab always goes last (user is already on it)
-        if (a.active && !b.active) return 1;
-        if (!a.active && b.active) return -1;
+        // Current tab (source window) always goes last (user is already on it)
+        const aIsCurrent = a.id === currentTab?.id;
+        const bIsCurrent = b.id === currentTab?.id;
+        if (aIsCurrent && !bIsCurrent) return 1;
+        if (!aIsCurrent && bIsCurrent) return -1;
 
         // Audio playing tabs come first (among remaining tabs)
         if (a.audible && !b.audible) return -1;

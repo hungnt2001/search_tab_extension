@@ -46,7 +46,7 @@ async function openSearchPalette() {
 
   // Create new popup window
   chrome.windows.create({
-    url: 'popup.html',
+    url: `popup.html?windowId=${focusedWindow.id}`,
     type: 'popup',
     width: width,
     height: height,
