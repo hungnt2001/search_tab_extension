@@ -182,7 +182,38 @@ async function loadTabs() {
   }
 }
 
-// Fuzzy search implementation
+// Score a fuzzy match of searchChars against text. Returns score or -1 if no match.
+function fuzzyScore(searchChars, text) {
+  let score = 0;
+  let lastMatchIndex = -1;
+
+  for (const char of searchChars) {
+    const index = text.indexOf(char, lastMatchIndex + 1);
+    if (index === -1) return -1;
+
+    // Consecutive match bonus
+    if (lastMatchIndex !== -1 && index === lastMatchIndex + 1) {
+      score += 10;
+    } else {
+      score += 1;
+      // Gap penalty: penalize distance between non-consecutive matches
+      if (lastMatchIndex !== -1) {
+        score -= (index - lastMatchIndex - 1);
+      }
+    }
+
+    // Word boundary bonus (after space, dot, slash, dash, underscore, or start)
+    if (index === 0 || /[\s.\-_\/]/.test(text[index - 1])) {
+      score += 5;
+    }
+
+    lastMatchIndex = index;
+  }
+
+  return score;
+}
+
+// Fuzzy search with separate title/URL scoring. URL matches weighted x2.
 function fuzzySearch(searchTerm, tabs) {
   if (!searchTerm.trim()) {
     return tabs;
@@ -191,50 +222,42 @@ function fuzzySearch(searchTerm, tabs) {
   const searchLower = searchTerm.toLowerCase();
   const searchChars = searchLower.split('');
 
+  // Exact substring bonus value
+  const SUBSTRING_BONUS = 20;
+  // URL weight multiplier (user remembers domains more than titles)
+  const URL_WEIGHT = 2;
+  const TITLE_WEIGHT = 1;
+
   const results = tabs.map(tab => {
     const title = (tab.title || '').toLowerCase();
     const url = (tab.url || '').toLowerCase();
-    const combinedText = `${title} ${url}`;
 
-    // Calculate fuzzy match score
-    let score = 0;
-    let matchedIndices = [];
-    let lastMatchIndex = -1;
+    // Score title and URL separately
+    const titleScore = fuzzyScore(searchChars, title);
+    const urlScore = fuzzyScore(searchChars, url);
 
-    for (const char of searchChars) {
-      const index = combinedText.indexOf(char, lastMatchIndex + 1);
-      if (index === -1) {
-        return null; // No match
-      }
+    // No match in either
+    if (titleScore === -1 && urlScore === -1) return null;
 
-      // Higher score for consecutive matches
-      if (lastMatchIndex !== -1 && index === lastMatchIndex + 1) {
-        score += 10;
-      } else {
-        score += 1;
-      }
+    // Add substring bonus if search term appears as exact substring
+    let titleTotal = titleScore !== -1
+      ? (titleScore + (title.includes(searchLower) ? SUBSTRING_BONUS : 0)) * TITLE_WEIGHT
+      : -1;
+    let urlTotal = urlScore !== -1
+      ? (urlScore + (url.includes(searchLower) ? SUBSTRING_BONUS : 0)) * URL_WEIGHT
+      : -1;
 
-      // Bonus for matches at word boundaries
-      if (index === 0 || combinedText[index - 1] === ' ') {
-        score += 5;
-      }
+    // Use the best score between title and URL
+    const score = Math.max(titleTotal, urlTotal);
 
-      matchedIndices.push(index);
-      lastMatchIndex = index;
-    }
-
-    return { tab, score, matchedIndices };
+    return { tab, score };
   })
   .filter(result => result !== null)
   .sort((a, b) => {
-    // Audio tabs get priority
-    if (a.tab.audible && !b.tab.audible) return -1;
-    if (!a.tab.audible && b.tab.audible) return 1;
-
-    // Then sort by score
+    // Sort purely by relevance score when searching
     if (b.score !== a.score) return b.score - a.score;
 
-    // Finally by lastAccessed
+    // Tie-break by lastAccessed
     return (b.tab.lastAccessed || 0) - (a.tab.lastAccessed || 0);
   })
   .map(result => result.tab);
