@@ -381,8 +381,11 @@ function setupEventListeners() {
 
   // Hide broken favicon images (error doesn't bubble, must use capture)
   resultsContainer.addEventListener('error', (e) => {
-    if (e.target.classList.contains('tab-favicon')) {
-      e.target.style.display = 'none';
+    if (e.target.classList.contains('tab-favicon') && e.target.tagName === 'IMG') {
+      const defaultIcon = document.createElement('div');
+      defaultIcon.className = 'tab-favicon default';
+      defaultIcon.textContent = '🌐';
+      e.target.replaceWith(defaultIcon);
     }
   }, true);
 
